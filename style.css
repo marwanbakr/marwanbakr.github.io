@@ -15,7 +15,7 @@ body {
 }
 #ecg {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.55; transition: opacity .14s linear;
   -webkit-mask-image: radial-gradient(ellipse 26% 24% at 30% 50%, transparent 25%, #000 100%);
   mask-image: radial-gradient(ellipse 26% 24% at 30% 50%, transparent 25%, #000 100%);
 }
@@ -37,6 +37,9 @@ a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(27,26,2
 a:hover { border-bottom-color: var(--accent); color: var(--accent); }
 .hero { height: 82vh; height: 82svh; display: flex; justify-content: center; align-items: center; }
 #heart, .hero img { height: 100%; width: auto; max-width: 100%; cursor: pointer; }
+#heart { transition: transform .5s ease; outline: none; -webkit-tap-highlight-color: transparent; }
+#heart:hover { transform: scale(1.012); }
+#heart:focus-visible { outline: 1px solid var(--accent); outline-offset: 6px; }
 footer {
   z-index: 1; position: fixed; left: 0; right: 0; bottom: 0;
   padding: 0.7rem 7vw 0.9rem;
