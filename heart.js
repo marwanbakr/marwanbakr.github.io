@@ -227,10 +227,7 @@
     prepare(j); buildBase();
     if (reduce) { lit.fill(0); paint(0); }
     else {
-      const seen = sessionStorage.getItem("heartReveal") && !/[?&]reveal\b/.test(location.search);
-      try { sessionStorage.setItem("heartReveal", "1"); } catch (e) {}
-      if (seen) streams = RHYTHMS.sinus(performance.now() / 1000 + 0.3);
-      else reveal = { t0: performance.now() / 1000 + 0.2, s: -1 };
+      reveal = { t0: performance.now() / 1000 + 0.2, s: -1 };  // the gene reveal plays on every load
       requestAnimationFrame(frame);
     }
     let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { buildBase(); if (reduce) paint(0); }, 100); });
