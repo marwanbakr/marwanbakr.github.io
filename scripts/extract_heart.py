@@ -15,7 +15,7 @@ SAMPLE = "R78_4C12"      # SAN, AV ring and ventricular conduction system are cl
 W = 1200                 # output width in SVG units; height follows the aspect ratio
 N_OTHER = 14000          # cap on non-conduction cells kept (all conduction cells are kept)
 SEED = 7
-GENES = ["WT1","TTN","MYH6","HEY2","NPR3","BMP2"]   # one reveal gene per stage: epicardial, cardiomyocyte, atrial, ventricular, endocardial, conduction
+GENES = ["TTN","MYH6","IRX4","BMP2"]   # one reveal gene per stage: cardiomyocyte, atrial, ventricular, conduction
 CCS_COMMUNITIES = {"IFT/SAN", "AVN/AV Ring", "VCS"}
 
 a = ad.read_h5ad(SRC)

@@ -2,8 +2,8 @@
   --paper: #F7F3EC;
   --ink: #1B1A17;
   --muted: #6b665c;
-  --accent: #B4421A;
-  --ccs: #9A2F0B;
+  --accent: #9B2F7F;
+  --ccs: #3F1237;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -15,7 +15,7 @@ body {
 }
 #ecg {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
-  opacity: 0.55; transition: opacity .14s linear;
+  opacity: 0.18; transition: opacity .14s linear;
   -webkit-mask-image: radial-gradient(ellipse 26% 24% at 30% 50%, transparent 25%, #000 100%);
   mask-image: radial-gradient(ellipse 26% 24% at 30% 50%, transparent 25%, #000 100%);
 }
@@ -35,14 +35,16 @@ h1 { font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 400; letter-spacing: -0.0
 nav { display: flex; gap: 1.4rem; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 0.82rem; }
 a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(27,26,23,.3); }
 a:hover { border-bottom-color: var(--accent); color: var(--accent); }
-.hero { height: 82vh; height: 82svh; display: flex; justify-content: center; align-items: center; }
+.wrap { position: relative; height: 100%; display: flex; max-width: 100%; }
+.hero { position: relative; height: 82vh; height: 82svh; display: flex; justify-content: center; align-items: center; }
 #heart, .hero img { height: 100%; width: auto; max-width: 100%; cursor: pointer; }
 #heart { transition: transform .5s ease; outline: none; -webkit-tap-highlight-color: transparent; }
 #heart:hover { transform: scale(1.012); }
 #heart:focus-visible { outline: 1px solid var(--accent); outline-offset: 6px; }
 footer {
   z-index: 1; position: fixed; left: 0; right: 0; bottom: 0;
-  padding: 0.7rem 7vw 0.9rem;
+  padding: 2.4rem 7vw 0.9rem;
+  background: linear-gradient(to top, var(--paper) 52%, rgba(247,243,236,0));
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: 0.68rem; line-height: 1.5; color: var(--muted);
 }
@@ -51,3 +53,10 @@ footer {
   .hero { order: -1; height: 52svh; }
   .text { justify-self: start; }
 }
+.gene {
+  position: absolute; right: 2%; bottom: 3%;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-style: italic; font-weight: 500;
+  font-size: clamp(1.15rem, 1.9vw, 1.7rem); letter-spacing: 0.05em; color: var(--accent);
+  opacity: 0; transition: opacity .25s ease; pointer-events: none;
+}
+.gene.on { opacity: 1; }

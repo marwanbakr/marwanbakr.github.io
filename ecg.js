@@ -69,22 +69,16 @@
     sinus(H) { // 60 bpm, PR 160 ms
       for (let k = -2; k < 13; k++) { const p = k * 1.0 + 0.05; addP(H, p); addNarrow(H, p + 0.16, 1.0); }
     },
-    afib(H, r) { // no P waves, fibrillatory baseline, irregularly irregular narrow QRS at about 110 bpm
+    afib(H, r) { // no P waves, fibrillatory baseline, irregularly irregular narrow QRS at about 105 bpm
       const comp = [];
       for (let i = 0; i < 6; i++) comp.push({ f: 5.8 + r() * 3.6, ph: r() * 6.283, m: 0.15 + r() * 0.5, mp: r() * 6.283, a: 0.4 + r() * 0.6 });
       signal(H, t => comp.reduce((s, c) => s + c.a * (0.55 + 0.45 * Math.sin(6.283 * c.m * t + c.mp)) * Math.sin(6.283 * c.f * t + c.ph), 0) / 3.2,
         [0.0, 0.03, 0.10]);
       let t = -1.2, prev = 0.7;
       while (t < DUR + 1.5) {
-        const rr = Math.min(1.1, 0.32 - Math.log(1 - r()) * 0.24);
+        const rr = Math.min(0.95, 0.42 - Math.log(1 - r()) * 0.14);
         addNarrow(H, t, prev); prev = rr; t += rr;
       }
-    },
-    flutter(H) { // 300 per minute sawtooth, fixed 4:1 block (75 bpm)
-      const cyc = 0.2;
-      // smooth sawtooth: slow ramp, quicker return, first four harmonics only so the peaks are rounded
-      signal(H, t => { const x = 6.2832 * t / cyc; return -(Math.sin(x) + 0.5 * Math.sin(2 * x) + 0.33 * Math.sin(3 * x) + 0.25 * Math.sin(4 * x)) / 1.45; }, [-0.19, -0.29, 0.16]);
-      for (let k = -2; k < 15; k++) addNarrow(H, k * 0.8 + 0.1, 0.8);
     },
     vt(H) { // wide regular complexes at 180 bpm; the sinus node carries on independently at about 72 bpm
       for (let k = -2; k < 12; k++) addP(H, k * 0.83 + 0.21, 0.9);

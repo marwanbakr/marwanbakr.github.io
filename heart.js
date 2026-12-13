@@ -2,13 +2,20 @@
   const canvas = document.getElementById("heart");
   const ctx = canvas.getContext("2d");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const INK = "27,26,23", CCS = "154,47,11", ACT = "216,66,15";
+  const INK = "27,26,23", CCS = "63,18,55", ACT = "155,47,127";
   const SQUEEZE = 0.015;
+  // gene reveal on load: one real gene per stage, coloured by its measured expression
+  const GENES = ["TTN", "MYH6", "IRX4", "BMP2"];
+  const STAGE = 0.85, FINAL = 0.7;
+  // how much a cell swells: a lot for gene expression, a little for electrical activation
+  const GENE_GROW = 1.0, ACT_GROW = 0.2;
+  let E = {}, eb, bk, bc, reveal = null;
+  const labelEl = document.getElementById("gene");
 
   // region codes: 0 other, 1 sinoatrial, 2 atrial, 3 AV node and ring, 4 His-Purkinje, 5 ventricular
   let d, n, reg, isCCS, X, Y, cx, cy;
   let Aset, atria, AVset, Vset;               // index lists
-  let dA, dAV, dV, dVT, dESC, ang, ph, fq;    // per-dot delays and per-dot phases
+  let dA, dAV, dV, dVT, dESC, ph, fq;    // per-dot delays and per-dot phases
   let base, k = 1, rad = 1, lit;
 
   function prepare(j) {
@@ -29,14 +36,13 @@
     const list = f => { const a = []; for (let i = 0; i < n; i++) if (f(reg[i])) a.push(i); return Int32Array.from(a); };
     Aset = list(r => r === 1 || r === 2); atria = list(r => r === 2); AVset = list(r => r === 3); Vset = list(r => r >= 4);
     const cen = r => { let sx = 0, sy = 0, m = 0; for (let i = 0; i < n; i++) if (reg[i] === r) { sx += X[i]; sy += Y[i]; m++; } return [sx / m, sy / m]; };
-    const san = cen(1), av = cen(3), at = cen(2);
+    const san = cen(1), av = cen(3);
     const dist = (i, p) => Math.hypot(X[i] - p[0], Y[i] - p[1]);
 
     dA = new Float32Array(n); dAV = new Float32Array(n); dV = new Float32Array(n); dVT = new Float32Array(n); dESC = new Float32Array(n);
-    ang = new Float32Array(n); ph = new Float32Array(n); fq = new Float32Array(n);
+    ph = new Float32Array(n); fq = new Float32Array(n);
     for (const i of Aset) {
       dA[i] = reg[i] === 1 ? dist(i, san) / 8000 : 0.02 + dist(i, san) / 3900;
-      ang[i] = Math.atan2(Y[i] - at[1], X[i] - at[0]);
       ph[i] = Math.random(); fq[i] = 2 + Math.random() * 3.5;
     }
     for (const i of AVset) dAV[i] = dist(i, av) / 2500;
@@ -64,6 +70,8 @@
     cx = sx / m; cy = sy / m;
     lit = new Float32Array(n);
     bucket = [0, 1, 2, 3].map(() => new Int32Array(n));
+    for (const g of GENES) E[g] = Uint8Array.from(d.expr[g]);
+    eb = new Float32Array(n); bk = Array.from({ length: 8 }, () => new Int32Array(n)); bc = new Int32Array(8);
   }
 
   // ---- drawing ----------------------------------------------------------------------------
@@ -72,7 +80,7 @@
     const hCss = canvas.clientHeight, wCss = hCss * d.w / d.h;
     canvas.style.width = wCss + "px";
     canvas.width = Math.round(wCss * dpr); canvas.height = Math.round(hCss * dpr);
-    k = canvas.width / d.w; rad = Math.max(1.1 * dpr, 2.2 * k * 0.55);
+    k = canvas.width / d.w; rad = Math.max(1.28 * dpr, k * 1.5);
     base = document.createElement("canvas"); base.width = canvas.width; base.height = canvas.height;
     const b = base.getContext("2d");
     const pass = (ccs, color) => {
@@ -80,7 +88,7 @@
       for (let i = 0; i < n; i++) { if ((isCCS[i] === 1) !== ccs) continue; const x = X[i] * k, y = Y[i] * k; b.moveTo(x + rad, y); b.arc(x, y, rad, 0, 6.2832); }
       b.fill();
     };
-    pass(false, `rgba(${INK},.30)`); pass(true, `rgba(${CCS},.95)`);
+    pass(false, `rgba(${INK},.50)`); pass(true, `rgba(${CCS},.95)`);
   }
 
   let bucket = [];
@@ -100,9 +108,50 @@
     const alpha = [0.35, 0.55, 0.75, 0.95];
     for (let q = 0; q < 4; q++) {
       ctx.fillStyle = `rgba(${ACT},${alpha[q]})`; ctx.beginPath();
-      for (let m = 0; m < cnt[q]; m++) { const i = bucket[q][m], x = X[i] * k, y = Y[i] * k; ctx.moveTo(x + rad, y); ctx.arc(x, y, rad * 1.1, 0, 6.2832); }
+      const rr = rad * (1 + ACT_GROW * (q + 1));
+      for (let m = 0; m < cnt[q]; m++) { const i = bucket[q][m], x = X[i] * k, y = Y[i] * k; ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); }
       ctx.fill();
     }
+  }
+
+  // ---- gene reveal ------------------------------------------------------------------------
+  const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  let labelTimer;
+  function setLabel(g) {
+    if (!labelEl) return;
+    clearTimeout(labelTimer);
+    labelEl.classList.remove("on");
+    if (g) labelTimer = setTimeout(() => { labelEl.textContent = g; labelEl.classList.add("on"); }, 170);
+  }
+  function revealStep(now) {
+    const el = now - reveal.t0, nS = GENES.length, total = nS * STAGE + FINAL;
+    if (el >= total) { reveal = null; setLabel(null); streams = RHYTHMS.sinus(now + 0.3); last = now; return false; }
+    const fin = el >= nS * STAGE;
+    const s = fin ? nS - 1 : Math.max(0, Math.floor(el / STAGE));
+    const blend = fin ? 1 : sm((el - s * STAGE) / 0.22);
+    const f = fin ? sm((el - nS * STAGE) / FINAL) : 0;
+    if (reveal.s !== (fin ? nS : s)) { reveal.s = fin ? nS : s; setLabel(fin ? null : GENES[s]); }
+    const cur = E[GENES[s]], prev = s > 0 ? E[GENES[s - 1]] : null;
+    bc.fill(0);
+    for (let i = 0; i < n; i++) {
+      const c = cur[i] / 255, p = prev ? prev[i] / 255 : 0, e = p + (c - p) * blend;
+      const b = Math.min(7, (e * 8) | 0);
+      bk[b][bc[b]++] = i;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1 - f;
+    for (let b = 0; b < 8; b++) {
+      const t = Math.pow((b + 0.5) / 8, 0.8);
+      ctx.fillStyle = `rgba(${Math.round(27 + 128 * t)},${Math.round(26 + 21 * t)},${Math.round(23 + 104 * t)},${(0.42 + 0.56 * t).toFixed(2)})`;
+      const rr = rad * (1 + GENE_GROW * t);
+      ctx.beginPath();
+      for (let m = 0; m < bc[b]; m++) { const i = bk[b][m], x = X[i] * k, y = Y[i] * k; ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); }
+      ctx.fill();
+    }
+    if (f > 0) { ctx.globalAlpha = f; ctx.drawImage(base, 0, 0); }
+    ctx.globalAlpha = 1;
+    return true;
   }
 
   // ---- rhythms ----------------------------------------------------------------------------
@@ -111,8 +160,7 @@
   const expo = () => -Math.log(1 - Math.random());
   const RHYTHMS = {
     sinus: t0 => { atriaMode = null; return [{ next: t0, step: t => { wave("A", t); wave("AV", t + 0.09); wave("V", t + 0.16); return 1.0; } }]; },
-    afib: t0 => { atriaMode = "af"; return [{ next: t0, step: t => { wave("AV", t); wave("V", t + 0.07); return Math.min(1.1, 0.32 + expo() * 0.24); } }]; },
-    flutter: t0 => { atriaMode = "flutter"; return [{ next: t0, step: t => { wave("AV", t); wave("V", t + 0.07); return 0.8; } }]; },
+    afib: t0 => { atriaMode = "af"; return [{ next: t0, step: t => { wave("AV", t); wave("V", t + 0.07); return Math.min(0.95, 0.42 + expo() * 0.14); } }]; },
     vt: t0 => { atriaMode = null; return [
       { next: t0, step: t => { wave("VT", t); return 60 / 180; } },
       { next: t0 + 0.2, step: t => { wave("A", t); return 0.83; } }]; },
@@ -132,6 +180,7 @@
   let last = 0;
   function frame(ts) {
     const now = ts / 1000;
+    if (reveal) { last = now; if (revealStep(now)) { requestAnimationFrame(frame); return; } }
     if (now - last > 0.5) { waves = []; streams = RHYTHMS[rhythm](now + 0.05); }
     last = now;
     for (const s of streams) while (s.next <= now) s.next += s.step(s.next);
@@ -150,11 +199,6 @@
     }
     if (atriaMode === "af") {
       for (const i of atria) { const a = Math.pow(Math.max(0, Math.sin(6.2832 * (fq[i] * now + ph[i]))), 6) * 0.9; if (a > lit[i]) lit[i] = a; }
-    } else if (atriaMode === "flutter") {
-      for (const i of atria) {
-        let p = (now / 0.2 - ang[i] / 6.2832) % 1; if (p < 0) p += 1;
-        const a = Math.exp(-p / 0.22) * 0.9; if (a > lit[i]) lit[i] = a;
-      }
     }
     paint(contraction);
     requestAnimationFrame(frame);
@@ -163,7 +207,7 @@
   // ---- clicking: a new rhythm each time, never the same twice, sinus back every few clicks -----
   let prev = "sinus", since = 0;
   function nextRhythm() {
-    const pool = ["afib", "flutter", "vt", "chb"];
+    const pool = ["afib", "vt", "chb"];
     let r;
     if (prev !== "sinus" && (since >= 3 || (since >= 2 && Math.random() < 0.5))) r = "sinus";
     else do r = pool[Math.floor(Math.random() * pool.length)]; while (r === prev);
@@ -171,6 +215,7 @@
     return r;
   }
   function go(name) {
+    if (reveal) return;
     if (reduce) { if (window.setECG) window.setECG(name); return; }
     setRhythm(name, performance.now() / 1000);
   }
@@ -182,7 +227,13 @@
   fetch("public/data/heart.json").then(r => r.json()).then(j => {
     prepare(j); buildBase();
     if (reduce) { lit.fill(0); paint(0); }
-    else { streams = RHYTHMS.sinus(performance.now() / 1000 + 0.3); requestAnimationFrame(frame); }
+    else {
+      const seen = sessionStorage.getItem("heartReveal") && !/[?&]reveal\b/.test(location.search);
+      try { sessionStorage.setItem("heartReveal", "1"); } catch (e) {}
+      if (seen) streams = RHYTHMS.sinus(performance.now() / 1000 + 0.3);
+      else reveal = { t0: performance.now() / 1000 + 0.2, s: -1 };
+      requestAnimationFrame(frame);
+    }
     let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { buildBase(); if (reduce) paint(0); }, 100); });
   });
 })();
