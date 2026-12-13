@@ -222,9 +222,8 @@
   canvas.addEventListener("click", () => go(nextRhythm()));
   canvas.tabIndex = 0;
   canvas.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(nextRhythm()); } });
-  canvas.addEventListener("rhythm", e => { prev = e.detail; go(e.detail); }); // test hook
 
-  fetch("public/data/heart.json").then(r => r.json()).then(j => {
+  fetch("public/data/heart.json?v=50f1f958").then(r => r.json()).then(j => {
     prepare(j); buildBase();
     if (reduce) { lit.fill(0); paint(0); }
     else {
