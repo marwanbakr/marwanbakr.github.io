@@ -148,7 +148,7 @@
     ctx.strokeStyle = `rgba(${o.inkRGB},${o.ink})`;
     ctx.lineWidth = Math.max(1, ppm * 0.24); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.fillStyle = `rgba(${o.inkRGB},${o.label})`;
-    ctx.font = `${Math.max(9, ppm * 2.6)}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
+    ctx.font = `${Math.max(9, ppm * 2.6)}px "Syne Mono", ui-monospace, Menlo, monospace`;
     const base = r => TOP + r * ROWH + ROWH / 2 + 2;
     function trace(lead, t0, t1, xmm, r) {
       const a = Math.round(idx(t0)), b = Math.round(idx(t1)), s = sig.leads[lead], by = base(r);

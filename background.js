@@ -3,6 +3,7 @@
   let sig = ECG.synth("sinus");
   const draw = () => ECG.render(c, sig, { mode: "cover", minor: 0.16, major: 0.28, ink: 0.55, label: 0.45 });
   draw();
+  if (document.fonts) document.fonts.ready.then(draw);
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 120); });
 
   // a quick fade to the new rhythm: no sweep, nothing moves
